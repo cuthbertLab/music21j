@@ -53,7 +53,7 @@ const copier = createCopier({
 /**
  * Deep copy arrays, plain objects, Maps, Sets, etc., cloning any ProtoM21Objects inside.
  */
-function deepCopyData<T>(value: T, memo: CloneMemo): T {
+function deepCopyComplex<T>(value: T, memo: CloneMemo): T {
     memoForCopier = memo;
     try {
         return copier(value);
@@ -152,14 +152,16 @@ export class ProtoM21Object {
      * Works similarly to Python's copy.deepcopy().
      * A deep clone copies arrays, plain objects, Maps, Sets, and Dates, and clones any
      * ProtoM21Objects inside them.  Instances of any other class, such as VexFlow objects and
-     * DOM elements, are never copied: the clone refers to the same object as the original.
+     * DOM elements, are never copied: the clone refers to the same object as the original
+     * (this behavior may change in the future for classes other than DOM elements and large
+     * VexFlow structures).
      *
      * Every ProtoM21Object has a `._cloneCallbacks` object which maps
      * `{attribute: callbackFunction|boolean}`
      * to handle custom clone cases.  See, for instance, Music21Object which
      * uses a custom callback to NOT clone the `.derivation` attribute directly.
-     * A callback that clones should pass `memo` on, as in `.clone(true, memo)`, so that
-     * an object reached twice is cloned only once.
+     * Callbacks that call `.clone` on other objects should reuse the same memo, like
+     * `.clone(true, memo)`.
      *
      * @example
      * var n1 = new music21.note.Note("C#");
@@ -214,7 +216,7 @@ export class ProtoM21Object {
                 const m21Obj = <ProtoM21Object><unknown> this[key];
                 ret[key] = <any> m21Obj.clone(deep, memo);
             } else if (deep && typeof this[key] === 'object' && this[key] !== null) {
-                ret[key] = deepCopyData(this[key], memo);
+                ret[key] = deepCopyComplex(this[key], memo);
             } else {
                 try {
                     ret[key] = this[key];

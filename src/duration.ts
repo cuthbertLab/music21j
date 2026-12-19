@@ -98,7 +98,8 @@ export class Duration extends prebase.ProtoM21Object {
         } else if (ql !== undefined) {
             this.quarterLength = ql;
         }
-        // Shallow clone shares Tuplets but gets a new _tuplets array.
+        // Shallow clone shares Tuplets but gets a new _tuplets array since this array is
+        // meant to parallel a python immutable-tuple of Tuplets.
         this._cloneCallbacks._tuplets = (_tupletKey, ret: this, deep, memo): void => {
             // make sure that tuplets clone properly
             const newTuplets: Tuplet[] = [];
