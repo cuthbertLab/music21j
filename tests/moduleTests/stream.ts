@@ -1108,6 +1108,34 @@ export default function tests() {
         assert.equal(flat_clone_array.length, 2, 'Array.from(flat_clone.notes) gets all notes');
     });
 
+    test('music21.stream.Stream.clone keeps shared objects shared', assert => {
+        const m = new music21.stream.Measure();
+        m.clef = new music21.clef.TrebleClef();
+        m.timeSignature = new music21.meter.TimeSignature('3/4');
+        const mClone = m.clone();
+        assert.strictEqual(mClone._clef, mClone.getElementsByClass('Clef').first());
+        assert.strictEqual(
+            mClone._timeSignature, mClone.getElementsByClass('TimeSignature').first()
+        );
+
+        const n = new music21.note.Note('D4');
+        const p = new music21.stream.Part();
+        const ma = new music21.stream.Measure();
+        const mb = new music21.stream.Measure();
+        ma.append(n);
+        mb.append(n);
+        p.append(ma);
+        p.append(mb);
+        const pClone = p.clone();
+        const [maClone, mbClone] = Array.from(
+            pClone.getElementsByClass(music21.stream.Measure)
+        );
+        assert.notStrictEqual(maClone.notes.first(), n);
+        assert.strictEqual(
+            maClone.notes.first(), mbClone.notes.first(), 'one Note in two Measures stays one Note'
+        );
+    });
+
     test('music21.stream.stripTies', assert => {
         const sc = music21.tinyNotation.TinyNotation('4/4 c2.~ c4');
         const n_before = sc.flatten().notes.get(0);

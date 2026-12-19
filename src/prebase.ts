@@ -154,6 +154,8 @@ export class ProtoM21Object {
      * `{attribute: callbackFunction|boolean}`
      * to handle custom clone cases.  See, for instance, Music21Object which
      * uses a custom callback to NOT clone the `.derivation` attribute directly.
+     * A callback that clones should pass `memo` on, as in `.clone(true, memo)`, so that
+     * an object reached twice is cloned only once.
      *
      * @example
      * var n1 = new music21.note.Note("C#");
@@ -164,11 +166,13 @@ export class ProtoM21Object {
      */
     clone(deep=true, memo=undefined): this {
         // console.log(`cloning ${this + ''} as ${deep ? 'deep' : 'shallow'}`);
-        const classConstructor = <Constructable<ProtoM21Object>> this.constructor;
-        const ret = <this><any> new classConstructor();
         if (memo === undefined) {
             memo = new WeakMap();
+        } else if (memo.has(this)) {
+            return memo.get(this);
         }
+        const classConstructor = <Constructable<ProtoM21Object>> this.constructor;
+        const ret = <this><any> new classConstructor();
         memo.set(this, ret);
 
         for (const key in this) {
@@ -204,13 +208,7 @@ export class ProtoM21Object {
             ) {
                 // console.log('cloning ', key);
                 const m21Obj = <ProtoM21Object><unknown> this[key];
-                let clonedVersion: ProtoM21Object;
-                if (memo.has(m21Obj)) {
-                    clonedVersion = memo.get(m21Obj);
-                } else {
-                    clonedVersion = m21Obj.clone(deep, memo);
-                }
-                ret[key] = <any> clonedVersion;
+                ret[key] = <any> m21Obj.clone(deep, memo);
             } else if (deep && typeof this[key] === 'object' && this[key] !== null) {
                 ret[key] = deepCopyData(this[key], memo);
             } else {

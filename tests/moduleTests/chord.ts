@@ -142,6 +142,13 @@ export default function tests() {
         assert.notOk(c._overrides.extra, 'mutating clone _overrides leaves the original intact');
     });
 
+    test('music21.chord.Chord.clone keeps the root override among its pitches', assert => {
+        const c = new music21.chord.Chord('C4 E4 G4');
+        c.root('E4');
+        const cl = c.clone();
+        assert.strictEqual(cl.root(), cl.pitches[1]);
+    });
+
     test('music21.chord.Chord.bass setting', assert => {
         const c = new music21.chord.Chord('E##4 F-4 C5');
         assert.equal(c.bass().nameWithOctave, 'F-4', 'lowest by ps');

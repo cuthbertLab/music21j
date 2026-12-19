@@ -91,4 +91,14 @@ export default function tests() {
         const c = p.clone();
         assert.strictEqual(c.selfRef, c);
     });
+
+    test('music21.prebase.ProtoM21Object.clone returns the memo copy', assert => {
+        const memo = new WeakMap();
+        const p = new music21.pitch.Pitch('C4');
+        const pClone = p.clone(true, memo);
+        assert.strictEqual(p.clone(true, memo), pClone, 'ProtoM21Object');
+        const n = new music21.note.Note('D4');
+        const nClone = n.clone(true, memo);
+        assert.strictEqual(n.clone(true, memo), nClone, 'Music21Object');
+    });
 }

@@ -98,11 +98,11 @@ export class Duration extends prebase.ProtoM21Object {
         } else if (ql !== undefined) {
             this.quarterLength = ql;
         }
-        this._cloneCallbacks._tuplets = (_tupletKey, ret: this, _deep, _memo): void => {
+        this._cloneCallbacks._tuplets = (_tupletKey, ret: this, _deep, memo): void => {
             // make sure that tuplets clone properly
             const newTuplets: Tuplet[] = [];
             for (const old_tuplet of this._tuplets) {
-                const newTuplet = old_tuplet.clone();
+                const newTuplet = old_tuplet.clone(true, memo);
                 newTuplets.push(newTuplet);
             }
             ret._tuplets = newTuplets;
