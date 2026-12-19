@@ -39,6 +39,15 @@ export default function tests() {
         assert.equal(m21o.getOffsetBySite(st2), 5.5);
     });
 
+    test('music21.base.Music21Object.clone groups', assert => {
+        const m21o = new music21.base.Music21Object();
+        m21o.groups.push('all');
+        const c = m21o.clone();
+        c.groups.push('copy-only');
+        assert.deepEqual(m21o.groups, ['all']);
+        assert.deepEqual(c.groups, ['all', 'copy-only']);
+    });
+
     test('music21.base.Music21Object Contexts', assert => {
         const m21o = new music21.base.Music21Object();
         const m = new music21.stream.Measure();

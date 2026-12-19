@@ -5,6 +5,8 @@
  *
  */
 
+import { createCopier, type State } from 'fast-copy';
+
 declare interface ProtoM21ObjectConstructorInterface extends Function {
     className: string;
 }
@@ -19,6 +21,42 @@ export type CloneCallbackFunctionType<T extends ProtoM21Object = ProtoM21Object>
     deep: boolean,
     memo: WeakMap<any, any>,
 ) => void;
+
+// AI-assisted (Claude)
+let memoForCopier: WeakMap<any, any>;
+const copier = createCopier({
+    createCache: () => memoForCopier,
+    methods: {
+        object: (obj: Record<string, any>, state: State) => {
+            const proto = state.prototype;
+            if (obj.isProtoM21Object) {
+                return (obj as ProtoM21Object).clone(true, state.cache as WeakMap<any, any>);
+            }
+            if (proto !== Object.prototype && proto !== null) {
+                return obj;  // other classes (VexFlow, DOM, etc.) are shared.
+            }
+            const out = Object.create(proto);
+            state.cache.set(obj, out);
+            for (const k of Object.keys(obj)) {
+                out[k] = state.copier(obj[k], state);
+            }
+            return out;
+        },
+    },
+});
+
+/**
+ * Deep copy arrays, plain objects, Maps, Sets, etc., cloning any ProtoM21Objects inside.
+ * `memo` maps each original object to its copy.
+ */
+function deepCopyData<T>(value: T, memo: WeakMap<any, any>): T {
+    memoForCopier = memo;
+    try {
+        return copier(value);
+    } finally {
+        memoForCopier = undefined;
+    }
+}
 
 /**
  * Class for pseudo-m21 objects to inherit from. The most important attributes that nearly
@@ -108,6 +146,9 @@ export class ProtoM21Object {
      * Makes (as much as possible) a complete duplicate copy of the object called with .clone()
      *
      * Works similarly to Python's copy.deepcopy().
+     * A deep clone copies arrays, plain objects, Maps, Sets, and Dates, and clones any
+     * ProtoM21Objects inside them.  Instances of any other class, such as VexFlow objects and
+     * DOM elements, are never copied: the clone refers to the same object as the original.
      *
      * Every ProtoM21Object has a `._cloneCallbacks` object which maps
      * `{attribute: callbackFunction|boolean}`
@@ -128,8 +169,8 @@ export class ProtoM21Object {
         if (memo === undefined) {
             memo = new WeakMap();
         }
+        memo.set(this, ret);
 
-        // TODO(msc): test if Arrays work?
         for (const key in this) {
             // not that we ONLY copy the keys in Ret -- it's easier that way.
             if ({}.hasOwnProperty.call(this, key) === false) {
@@ -170,10 +211,10 @@ export class ProtoM21Object {
                     clonedVersion = m21Obj.clone(deep, memo);
                 }
                 ret[key] = <any> clonedVersion;
+            } else if (deep && typeof this[key] === 'object' && this[key] !== null) {
+                ret[key] = deepCopyData(this[key], memo);
             } else {
                 try {
-                    // for deep this should be:
-                    // music21.common.merge(ret[key], this[key]);
                     ret[key] = this[key];
                 } catch (e) {
                     if (e instanceof TypeError) {
