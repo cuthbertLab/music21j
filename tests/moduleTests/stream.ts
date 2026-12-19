@@ -262,8 +262,12 @@ export default function tests() {
     test('music21.stream.Stream.repeatAppend', assert => {
         const a = new music21.stream.Stream();
         const n = new music21.note.Note();
+        n.groups.push('all-notes-get-this-group');
         a.repeatAppend(n, 10);
         assert.equal(a.notes.length, 10);
+        a.notes.first().groups.push('first-note-only');
+        assert.deepEqual(a.notes.first().groups, ['all-notes-get-this-group', 'first-note-only']);
+        assert.deepEqual(a.notes.last().groups, ['all-notes-get-this-group']);
     });
 
     test('music21.stream.Stream.insert and offsets', assert => {
@@ -1106,6 +1110,34 @@ export default function tests() {
         assert.equal(flat_notes.length, 2, 'flat.notes maintains length');
         const flat_clone_array = Array.from(flat_clone.notes);
         assert.equal(flat_clone_array.length, 2, 'Array.from(flat_clone.notes) gets all notes');
+    });
+
+    test('music21.stream.Stream.clone keeps shared objects shared', assert => {
+        const m = new music21.stream.Measure();
+        m.clef = new music21.clef.TrebleClef();
+        m.timeSignature = new music21.meter.TimeSignature('3/4');
+        const mClone = m.clone();
+        assert.strictEqual(mClone._clef, mClone.getElementsByClass('Clef').first());
+        assert.strictEqual(
+            mClone._timeSignature, mClone.getElementsByClass('TimeSignature').first()
+        );
+
+        const n = new music21.note.Note('D4');
+        const p = new music21.stream.Part();
+        const ma = new music21.stream.Measure();
+        const mb = new music21.stream.Measure();
+        ma.append(n);
+        mb.append(n);
+        p.append(ma);
+        p.append(mb);
+        const pClone = p.clone();
+        const [maClone, mbClone] = Array.from(
+            pClone.getElementsByClass(music21.stream.Measure)
+        );
+        assert.notStrictEqual(maClone.notes.first(), n);
+        assert.strictEqual(
+            maClone.notes.first(), mbClone.notes.first(), 'one Note in two Measures stays one Note'
+        );
     });
 
     test('music21.stream.stripTies', assert => {

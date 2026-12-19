@@ -104,6 +104,29 @@ export default function tests() {
             'tuplet should not be the same object after clone'
         );
     });
+    test('music21.duration.Tuplet shared by two notes stays shared in a clone', assert => {
+        const t = new music21.duration.Tuplet(3, 2, 0.5);
+        const s = new music21.stream.Stream();
+        for (const name of ['C4', 'D4']) {
+            const n = new music21.note.Note(name);
+            n.quarterLength = 0.5;
+            n.duration.appendTuplet(t);
+            s.append(n);
+        }
+        const sClone = s.clone();
+        const [a, b] = Array.from(sClone.notes);
+        assert.notStrictEqual(a.duration.tuplets[0], t);
+        assert.strictEqual(a.duration.tuplets[0], b.duration.tuplets[0]);
+    });
+    test('music21.duration.Duration.clone shallow shares tuplets', assert => {
+        const d = new music21.duration.Duration(0.5);
+        d.appendTuplet(new music21.duration.Tuplet(3, 2, 0.5));
+        const shallow = d.clone(false);
+        assert.strictEqual(shallow.tuplets[0], d.tuplets[0], 'shallow clone shares Tuplets');
+        assert.notStrictEqual(shallow.tuplets, d.tuplets, 'but not the array');
+        const deep = d.clone(true);
+        assert.notStrictEqual(deep.tuplets[0], d.tuplets[0], 'deep clone copies Tuplets');
+    });
     test('music21.duration.Tuplet multiple parts', assert => {
         const s2 = new music21.stream.Measure();
         s2.timeSignature = new music21.meter.TimeSignature('3/2');

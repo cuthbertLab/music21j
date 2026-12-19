@@ -813,7 +813,10 @@ export class Interval extends prebase.ProtoM21Object {
         // todo: allow full range of ways of specifying as in m21p
         let noteStart;
         let noteEnd;
-        if (restArgs.length === 1) {
+        if (restArgs.length === 0) {
+            this.diatonic = new DiatonicInterval('P', 1);
+            this.chromatic = this.diatonic.getChromatic();
+        } else if (restArgs.length === 1) {
             const arg0 = restArgs[0];
             if (typeof arg0 === 'string') {
                 // simple...

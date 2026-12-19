@@ -12,6 +12,29 @@ export default function tests() {
         assert.equal(n.pitch.octave, 5, 'Pitch octave set to 5');
     });
 
+    test('music21.note.Note.clone', assert => {
+        const n = new music21.note.Note('C#5');
+        n.quarterLength = 3;
+        n.volume = 90;
+        n.groups.push('all');
+        n.lyric = 'hi';
+        n.articulations.push(new music21.articulations.Accent());
+        n.expressions.push(new music21.expressions.Fermata());
+
+        const c = n.clone();
+        assert.equal(c.nameWithOctave, 'C#5');
+        assert.equal(c.quarterLength, 3);
+        assert.equal(c.volume, 90);
+        assert.deepEqual(c.groups, ['all']);
+        assert.notStrictEqual(c.groups, n.groups, 'groups copied');
+        assert.equal(c.lyric, 'hi');
+        assert.notStrictEqual(c.lyrics[0], n.lyrics[0], 'lyrics cloned');
+        assert.ok(c.articulations[0] instanceof music21.articulations.Accent);
+        assert.notStrictEqual(c.articulations[0], n.articulations[0], 'articulations cloned');
+        assert.ok(c.expressions[0] instanceof music21.expressions.Fermata);
+        assert.notStrictEqual(c.expressions[0], n.expressions[0], 'expressions cloned');
+    });
+
     test('music21.note.Note.getGrace', assert => {
         const n = new music21.note.Note('C');
         n.quarterLength = 0.5;

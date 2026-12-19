@@ -55,4 +55,78 @@ export default function tests() {
             'Shallow Note clone shares a pitch object.'
         );
     });
+
+    test('music21.prebase.ProtoM21Object.clone deep copies data', assert => {
+        class Helper {}
+        const p = new music21.prebase.ProtoM21Object() as any;
+        p.list = [1, [2, 3]];
+        p.data = { inner: { value: 1 } };
+        p.data.self = p.data;
+        p.map = new Map([['k', [1]]]);
+        p.pitches = [new music21.pitch.Pitch('D4')];
+        const sharedPitch = new music21.pitch.Pitch('E4');
+        p.pitchA = sharedPitch;
+        p.pitchB = sharedPitch;
+        p.weak = new WeakMap();
+        p.helper = new Helper();
+
+        const c = p.clone();
+        assert.deepEqual(c.list, [1, [2, 3]]);
+        assert.notStrictEqual(c.list[1], p.list[1], 'nested array copied');
+        assert.notStrictEqual(c.data.inner, p.data.inner, 'nested object copied');
+        assert.strictEqual(c.data.self, c.data, 'cycle points to the copy');
+        assert.notStrictEqual(c.map.get('k'), p.map.get('k'), 'Map values copied');
+        assert.ok(c.pitches[0] instanceof music21.pitch.Pitch, 'Pitch in array keeps class');
+        assert.notStrictEqual(c.pitches[0], p.pitches[0], 'Pitch in array cloned');
+        assert.equal(c.pitches[0].nameWithOctave, 'D4');
+        assert.notStrictEqual(c.pitchA, sharedPitch);
+        assert.strictEqual(c.pitchA, c.pitchB, 'one Pitch in two places stays one Pitch');
+        assert.strictEqual(c.weak, p.weak, 'WeakMap shared');
+        assert.strictEqual(c.helper, p.helper, 'non-music21 class instances shared');
+    });
+
+    test('music21.prebase.ProtoM21Object.clone cycle', assert => {
+        const p = new music21.prebase.ProtoM21Object() as any;
+        p.selfRef = p;
+        const c = p.clone();
+        assert.strictEqual(c.selfRef, c);
+    });
+
+    test('music21.prebase.ProtoM21Object.clone returns the memo copy', assert => {
+        const memo = new WeakMap();
+        const p = new music21.pitch.Pitch('C4');
+        const pClone = p.clone(true, memo);
+        assert.strictEqual(p.clone(true, memo), pClone, 'ProtoM21Object');
+        const n = new music21.note.Note('D4');
+        const nClone = n.clone(true, memo);
+        assert.strictEqual(n.clone(true, memo), nClone, 'Music21Object');
+    });
+
+    test('music21.prebase.ProtoM21Object every class constructs and clones', assert => {
+        // clone() calls each constructor with no arguments.
+        const failures: string[] = [];
+        const seen = new Set();
+        for (const [modName, mod] of Object.entries(music21)) {
+            if (!mod || typeof mod !== 'object') {
+                continue;
+            }
+            for (const [name, cls] of Object.entries(mod)) {
+                if (
+                    typeof cls !== 'function'
+                    || seen.has(cls)
+                    || !(cls.prototype instanceof music21.prebase.ProtoM21Object)
+                ) {
+                    continue;
+                }
+                seen.add(cls);
+                try {
+                    new (cls as any)().clone();
+                } catch (e) {
+                    failures.push(`${modName}.${name}: ${e.message}`);
+                }
+            }
+        }
+        assert.ok(seen.size > 50, `checked ${seen.size} classes`);
+        assert.deepEqual(failures, []);
+    });
 }

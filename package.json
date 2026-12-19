@@ -26,6 +26,7 @@
   "dependencies": {
     "array-equal": "^2.0.0",
     "deep-equal": "^2.2.3",
+    "fast-copy": "^4.3.4",
     "jsonpickle": "^1.2.0",
     "midicube": "^0.10.3",
     "vexflow": "^4.2.3"

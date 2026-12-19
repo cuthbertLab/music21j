@@ -5,6 +5,8 @@
  *
  */
 
+import { createCopier, type State } from 'fast-copy';
+
 declare interface ProtoM21ObjectConstructorInterface extends Function {
     className: string;
 }
@@ -13,12 +15,52 @@ declare interface Constructable<T> {
     new() : T;
 }
 
+/**
+ * Maps each object already cloned to its clone.
+ */
+export type CloneMemo = WeakMap<object, any>;
+
 export type CloneCallbackFunctionType<T extends ProtoM21Object = ProtoM21Object> = (
     key: string,
     ret: T,
     deep: boolean,
-    memo: WeakMap<any, any>,
+    memo: CloneMemo,
 ) => void;
+
+// AI-assisted (Claude)
+let memoForCopier: CloneMemo;
+const copier = createCopier({
+    createCache: () => memoForCopier,
+    methods: {
+        object: (obj: Record<string, any>, state: State) => {
+            const proto = state.prototype;
+            if (obj.isProtoM21Object) {
+                return (obj as ProtoM21Object).clone(true, state.cache as CloneMemo);
+            }
+            if (proto !== Object.prototype && proto !== null) {
+                return obj;  // other classes (VexFlow, DOM, etc.) are shared.
+            }
+            const out = Object.create(proto);
+            state.cache.set(obj, out);
+            for (const k of Object.keys(obj)) {
+                out[k] = state.copier(obj[k], state);
+            }
+            return out;
+        },
+    },
+});
+
+/**
+ * Deep copy arrays, plain objects, Maps, Sets, etc., cloning any ProtoM21Objects inside.
+ */
+function deepCopyComplex<T>(value: T, memo: CloneMemo): T {
+    memoForCopier = memo;
+    try {
+        return copier(value);
+    } finally {
+        memoForCopier = undefined;
+    }
+}
 
 /**
  * Class for pseudo-m21 objects to inherit from. The most important attributes that nearly
@@ -108,11 +150,18 @@ export class ProtoM21Object {
      * Makes (as much as possible) a complete duplicate copy of the object called with .clone()
      *
      * Works similarly to Python's copy.deepcopy().
+     * A deep clone copies arrays, plain objects, Maps, Sets, and Dates, and clones any
+     * ProtoM21Objects inside them.  Instances of any other class, such as VexFlow objects and
+     * DOM elements, are never copied: the clone refers to the same object as the original
+     * (this behavior may change in the future for classes other than DOM elements and large
+     * VexFlow structures).
      *
      * Every ProtoM21Object has a `._cloneCallbacks` object which maps
      * `{attribute: callbackFunction|boolean}`
      * to handle custom clone cases.  See, for instance, Music21Object which
      * uses a custom callback to NOT clone the `.derivation` attribute directly.
+     * Callbacks that call `.clone` on other objects should reuse the same memo, like
+     * `.clone(true, memo)`.
      *
      * @example
      * var n1 = new music21.note.Note("C#");
@@ -121,15 +170,17 @@ export class ProtoM21Object {
      * n2.duration.quarterLength == 4; // true
      * n2 === n1; // false
      */
-    clone(deep=true, memo=undefined): this {
+    clone(deep: boolean = true, memo?: CloneMemo): this {
         // console.log(`cloning ${this + ''} as ${deep ? 'deep' : 'shallow'}`);
-        const classConstructor = <Constructable<ProtoM21Object>> this.constructor;
-        const ret = <this><any> new classConstructor();
         if (memo === undefined) {
             memo = new WeakMap();
+        } else if (memo.has(this)) {
+            return memo.get(this);
         }
+        const classConstructor = <Constructable<ProtoM21Object>> this.constructor;
+        const ret = <this><any> new classConstructor();
+        memo.set(this, ret);
 
-        // TODO(msc): test if Arrays work?
         for (const key in this) {
             // not that we ONLY copy the keys in Ret -- it's easier that way.
             if ({}.hasOwnProperty.call(this, key) === false) {
@@ -163,17 +214,11 @@ export class ProtoM21Object {
             ) {
                 // console.log('cloning ', key);
                 const m21Obj = <ProtoM21Object><unknown> this[key];
-                let clonedVersion: ProtoM21Object;
-                if (memo.has(m21Obj)) {
-                    clonedVersion = memo.get(m21Obj);
-                } else {
-                    clonedVersion = m21Obj.clone(deep, memo);
-                }
-                ret[key] = <any> clonedVersion;
+                ret[key] = <any> m21Obj.clone(deep, memo);
+            } else if (deep && typeof this[key] === 'object' && this[key] !== null) {
+                ret[key] = deepCopyComplex(this[key], memo);
             } else {
                 try {
-                    // for deep this should be:
-                    // music21.common.merge(ret[key], this[key]);
                     ret[key] = this[key];
                 } catch (e) {
                     if (e instanceof TypeError) {
