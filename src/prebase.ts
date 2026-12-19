@@ -15,22 +15,27 @@ declare interface Constructable<T> {
     new() : T;
 }
 
+/**
+ * Maps each object already cloned to its clone.
+ */
+export type CloneMemo = WeakMap<object, any>;
+
 export type CloneCallbackFunctionType<T extends ProtoM21Object = ProtoM21Object> = (
     key: string,
     ret: T,
     deep: boolean,
-    memo: WeakMap<any, any>,
+    memo: CloneMemo,
 ) => void;
 
 // AI-assisted (Claude)
-let memoForCopier: WeakMap<any, any>;
+let memoForCopier: CloneMemo;
 const copier = createCopier({
     createCache: () => memoForCopier,
     methods: {
         object: (obj: Record<string, any>, state: State) => {
             const proto = state.prototype;
             if (obj.isProtoM21Object) {
-                return (obj as ProtoM21Object).clone(true, state.cache as WeakMap<any, any>);
+                return (obj as ProtoM21Object).clone(true, state.cache as CloneMemo);
             }
             if (proto !== Object.prototype && proto !== null) {
                 return obj;  // other classes (VexFlow, DOM, etc.) are shared.
@@ -47,9 +52,8 @@ const copier = createCopier({
 
 /**
  * Deep copy arrays, plain objects, Maps, Sets, etc., cloning any ProtoM21Objects inside.
- * `memo` maps each original object to its copy.
  */
-function deepCopyData<T>(value: T, memo: WeakMap<any, any>): T {
+function deepCopyData<T>(value: T, memo: CloneMemo): T {
     memoForCopier = memo;
     try {
         return copier(value);
@@ -164,7 +168,7 @@ export class ProtoM21Object {
      * n2.duration.quarterLength == 4; // true
      * n2 === n1; // false
      */
-    clone(deep=true, memo=undefined): this {
+    clone(deep: boolean = true, memo?: CloneMemo): this {
         // console.log(`cloning ${this + ''} as ${deep ? 'deep' : 'shallow'}`);
         if (memo === undefined) {
             memo = new WeakMap();

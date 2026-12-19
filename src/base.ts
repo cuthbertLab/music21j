@@ -102,7 +102,7 @@ export class Music21Object extends prebase.ProtoM21Object {
     /**
      * Override clone on prebase to add a derivation.
      */
-    clone(deep: boolean = true, memo=undefined): this {
+    clone(deep: boolean = true, memo?: prebase.CloneMemo): this {
         if (memo?.has(this)) {
             return memo.get(this);
         }

@@ -18,6 +18,7 @@ import * as chordTables from './chordTables';
 
 // imports for typing
 import * as pitch from './pitch';
+import type { CloneMemo } from './prebase';
 import type * as clef from './clef';
 import type * as instrument from './instrument';
 import type * as key from './key';
@@ -56,7 +57,7 @@ export class Chord extends note.NotRest {
             keyName: string,
             newObj: Chord,
             deep: boolean,
-            memo: WeakMap<any, any>,
+            memo: CloneMemo,
         ) => {
             newObj._notes = deep
                 ? this._notes.map(n => n.clone(true, memo))
@@ -67,7 +68,7 @@ export class Chord extends note.NotRest {
             keyName: string,
             newObj: Chord,
             deep: boolean,
-            memo: WeakMap<any, any>,
+            memo: CloneMemo,
         ) => {
             const copied: any = {};
             for (const k of Object.keys(this._overrides)) {
