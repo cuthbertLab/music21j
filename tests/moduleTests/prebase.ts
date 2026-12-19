@@ -101,4 +101,32 @@ export default function tests() {
         const nClone = n.clone(true, memo);
         assert.strictEqual(n.clone(true, memo), nClone, 'Music21Object');
     });
+
+    test('music21.prebase.ProtoM21Object every class constructs and clones', assert => {
+        // clone() calls each constructor with no arguments.
+        const failures: string[] = [];
+        const seen = new Set();
+        for (const [modName, mod] of Object.entries(music21)) {
+            if (!mod || typeof mod !== 'object') {
+                continue;
+            }
+            for (const [name, cls] of Object.entries(mod)) {
+                if (
+                    typeof cls !== 'function'
+                    || seen.has(cls)
+                    || !(cls.prototype instanceof music21.prebase.ProtoM21Object)
+                ) {
+                    continue;
+                }
+                seen.add(cls);
+                try {
+                    new (cls as any)().clone();
+                } catch (e) {
+                    failures.push(`${modName}.${name}: ${e.message}`);
+                }
+            }
+        }
+        assert.ok(seen.size > 50, `checked ${seen.size} classes`);
+        assert.deepEqual(failures, []);
+    });
 }

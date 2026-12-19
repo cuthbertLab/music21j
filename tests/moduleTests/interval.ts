@@ -18,6 +18,14 @@ export default function tests() {
         assert.equal(i.niceName, 'Perfect Fifth', 'nice name passed');
         assert.equal(i.generic.simpleDirected, 5);
     });
+    test('music21.interval.Interval with no arguments is a unison', assert => {
+        const i = new Interval();
+        assert.equal(i.name, 'P1');
+        const m3 = new Interval('m3');
+        const m3Clone = m3.clone();
+        assert.equal(m3Clone.name, 'm3');
+        assert.notStrictEqual(m3Clone.diatonic, m3.diatonic);
+    });
     test('music21.interval.DiatonicInterval', assert => {
         const i = new interval.DiatonicInterval('P', 5);
         assert.equal(i.specifier, 1);

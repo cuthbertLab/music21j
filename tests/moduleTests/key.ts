@@ -80,6 +80,18 @@ export default function tests() {
         assert.equal(k.width, 42, 'checking width');
     });
 
+    test('music21.key.Key.clone', assert => {
+        const k = new music21.key.Key('c');
+        const kClone = k.clone();
+        assert.equal(kClone.tonic.name, 'C');
+        assert.equal(kClone.mode, 'minor');
+        assert.deepEqual(kClone.alteredPitches.map(p => p.name), ['B-', 'E-', 'A-']);
+        assert.deepEqual(
+            kClone.getScale().getPitches().map(p => p.name),
+            k.getScale().getPitches().map(p => p.name)
+        );
+    });
+
     test('music21.key.KeySignature setting sharps updates alteredPitches', assert => {
         const ks = new music21.key.KeySignature();
         ks.sharps = -4;

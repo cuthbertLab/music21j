@@ -12,7 +12,7 @@ export class Harmony extends chord.Chord {
     protected _figure: string;
 
     constructor(
-        figure: string,
+        figure?: string,
         {
             parseFigure=true,
             updatePitches=false,
@@ -20,7 +20,7 @@ export class Harmony extends chord.Chord {
     ) {
         super();
         // this._updateBasedOnXMLInput(keywords);
-        figure = figure.replace('/o', 'ø');
+        figure = figure?.replace('/o', 'ø');
         this._figure = figure;
         if (parseFigure !== false && this._figure !== undefined) {
             this._parseFigure();

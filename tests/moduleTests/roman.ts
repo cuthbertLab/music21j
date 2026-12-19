@@ -114,6 +114,16 @@ export default function tests() {
         assert.equal(rn1.third.name, 'E-', 'test third of Cad64');
     });
 
+    test('music21.roman.RomanNumeral.clone', assert => {
+        const rn = new music21.roman.RomanNumeral('V7', 'c');
+        const rnClone = rn.clone();
+        assert.deepEqual(
+            rnClone.pitches.map(p => p.nameWithOctave),
+            rn.pitches.map(p => p.nameWithOctave)
+        );
+        assert.equal(rnClone.key.tonic.name, 'C');
+    });
+
     test('music21.roman.RomanNumeral - invalid arguments', assert => {
         // Invalid first char should throw an exception,
         // even if the chars that follow are valid.
