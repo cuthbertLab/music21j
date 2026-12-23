@@ -4,7 +4,11 @@
  * Copyright (c) 2013-24, Michael Scott Asato Cuthbert
  *
  */
-export type CloneCallbackFunctionType<T extends ProtoM21Object = ProtoM21Object> = (key: string, ret: T, deep: boolean, memo: WeakMap<any, any>) => void;
+/**
+ * Maps each object already cloned to its clone.
+ */
+export type CloneMemo = WeakMap<object, any>;
+export type CloneCallbackFunctionType<T extends ProtoM21Object = ProtoM21Object> = (key: string, ret: T, deep: boolean, memo: CloneMemo) => void;
 /**
  * Class for pseudo-m21 objects to inherit from. The most important attributes that nearly
  * everything in music21 should inherit from are given below.
@@ -41,11 +45,18 @@ export declare class ProtoM21Object {
      * Makes (as much as possible) a complete duplicate copy of the object called with .clone()
      *
      * Works similarly to Python's copy.deepcopy().
+     * A deep clone copies arrays, plain objects, Maps, Sets, and Dates, and clones any
+     * ProtoM21Objects inside them.  Instances of any other class, such as VexFlow objects and
+     * DOM elements, are never copied: the clone refers to the same object as the original
+     * (this behavior may change in the future for classes other than DOM elements and large
+     * VexFlow structures).
      *
      * Every ProtoM21Object has a `._cloneCallbacks` object which maps
      * `{attribute: callbackFunction|boolean}`
      * to handle custom clone cases.  See, for instance, Music21Object which
      * uses a custom callback to NOT clone the `.derivation` attribute directly.
+     * Callbacks that call `.clone` on other objects should reuse the same memo, like
+     * `.clone(true, memo)`.
      *
      * @example
      * var n1 = new music21.note.Note("C#");
@@ -54,7 +65,7 @@ export declare class ProtoM21Object {
      * n2.duration.quarterLength == 4; // true
      * n2 === n1; // false
      */
-    clone(deep?: boolean, memo?: any): this;
+    clone(deep?: boolean, memo?: CloneMemo): this;
     /**
      * Check to see if an object is of this class or subclass.
      *

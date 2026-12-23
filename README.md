@@ -144,7 +144,7 @@ A complete page is in `testHTML/sfElsewhereCDN.html`.
 
 ## Version
 
-0.24.0 (beta)
+0.25.0 (beta)
 
 ## License
 
@@ -383,6 +383,7 @@ from .gitignore) which allows it to serve from its own sound files.
 
 Just documenting major changes at different versions, starting with 0.20
 
+* v0.25.0 -- Chord root and inversion match music21p: `.inversion()` only reads (-1 if empty); use new `.setInversion()` to change. Add `isTriad`, `isSeventh`, settable `bass()`. Deep `clone()` copies arrays, plain objects, and Maps.
 * v0.24.0 -- Improve spacing of measures in scores. Fix playback w/ tuplets, parsing MusicXML `<forward>` and `<backup>`. Fix unicode triple/quadruple sharp/flat. Add octaveIsImplicit matching music21p
 * v0.23.7 -- Lone Measure with Voices renders; replaceDOM by id repeatable; one grace-group slash.
 * v0.23.6 -- Tinynotation errors, inf. quarterLength catch, zombie streams don't litter page.
