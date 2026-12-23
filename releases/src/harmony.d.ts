@@ -8,7 +8,7 @@ export declare class Harmony extends chord.Chord {
     protected _degreesList: any[];
     protected _key: key.Key;
     protected _figure: string;
-    constructor(figure: string, { parseFigure, updatePitches, }?: {
+    constructor(figure?: string, { parseFigure, updatePitches, }?: {
         parseFigure?: boolean;
         updatePitches?: boolean;
     });
